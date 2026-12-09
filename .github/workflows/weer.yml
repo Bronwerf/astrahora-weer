@@ -4,6 +4,7 @@ name: Weer ophalen (DWD MOSMIX)
 on:
   schedule:
     - cron: '17 * * * *'   # elk uur; MOSMIX_S komt elk uur nieuw
+    - cron: '47 * * * *'   # reserve: GitHub slaat geplande taken soms over (9 dec 2026: de eerste uren geen enkele); zo twee kansen per uur
   workflow_dispatch:
   push:
     branches: [main]
