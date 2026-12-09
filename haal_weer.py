@@ -26,9 +26,9 @@ import zipfile
 BRON = 'https://opendata.dwd.de/weather/local_forecasts/mos/MOSMIX_S/all_stations/kml/MOSMIX_S_LATEST_240.kmz'
 ELEMENTEN = ['TTT', 'RR1c', 'FF', 'DD', 'N', 'ww']
 UUR = 3600000
-VOORUIT = 30
+VOORUIT = 26
 # Per taal van AstraHora het gebied (zuid, noord, west, oost) en een kern waarin elk station meedoet; daarbuiten alleen de
-# stations met een WMO-nummer (vijf cijfers), en per vak van 0,2 graad één station.
+# stations met een WMO-nummer (vijf cijfers); in de kern per vak van 0,25 graad één station, daarbuiten per vak van 0,6 graad.
 GEBIED = {
     'nl': {'vak': (47.0, 55.5, 2.0, 15.5), 'kern': (49.4, 53.7, 2.5, 7.3)},
     'en': {'vak': (49.5, 61.0, -11.0, 2.0), 'kern': (49.8, 59.5, -8.7, 1.9)},
@@ -94,7 +94,8 @@ def maak(uitgifte, stappen, stations, gebied, nu):
         kern = kz <= lat <= kn and kw <= lon <= ko
         if not kern and not (len(sid) == 5 and sid.isdigit()):
             continue
-        vak = (round(lat / 0.2), round(lon / 0.2))
+        m = 0.25 if kern else 0.6
+        vak = (kern, round(lat / m), round(lon / m))
         if vak in gezien:
             continue
         rij = lambda k, f: [getal(x, f) for x in d.get(k, [])[i0:i1]] if k in d else []
