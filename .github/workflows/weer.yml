@@ -12,6 +12,7 @@ permissions:
   contents: read
   pages: write
   id-token: write
+  actions: write   # de keten: een run zet de volgende klaar (workflow_dispatch mag met de GITHUB_TOKEN)
 concurrency:
   group: pages
   cancel-in-progress: false
@@ -32,3 +33,22 @@ jobs:
           path: uit
       - id: zet
         uses: actions/deploy-pages@v4
+  volgende:
+    # 9 dec 2026: GitHub draaide de geplande taken (cron hierboven) de hele ochtend niet, en een weerbestand ouder dan drie uur
+    # toont Vandaag niet (§256). Daarom een eigen klok: na het ophalen wacht deze taak 55 minuten en start dan de volgende run.
+    # Er wacht er altijd hooguit één (cancel-in-progress): een nieuwe run, ook uit de cron, vervangt de wachtende, zodat er nooit
+    # twee ketens naast elkaar lopen. Openbare opslagplaats: GitHub Actions kost hier niets.
+    needs: weer
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 70
+    concurrency:
+      group: keten
+      cancel-in-progress: true
+    steps:
+      - name: Wacht 55 minuten en start de volgende run
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sleep 3300
+          gh workflow run weer.yml -R "$GITHUB_REPOSITORY" --ref main
