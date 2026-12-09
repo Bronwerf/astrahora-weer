@@ -1,0 +1,33 @@
+# AstraHora · het weer voor Vandaag (BESLUITEN §256): elk uur de DWD-verwachting ophalen en als klein bestand online zetten
+# op weer.astrahora.com (GitHub Pages). Openbare opslagplaats: GitHub Actions is daarvoor gratis.
+name: Weer ophalen (DWD MOSMIX)
+on:
+  schedule:
+    - cron: '17 * * * *'   # elk uur; MOSMIX_S komt elk uur nieuw
+  workflow_dispatch:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  weer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: github-pages
+      url: ${{ steps.zet.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Haal de verwachting op
+        run: python3 haal_weer.py uit
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: uit
+      - id: zet
+        uses: actions/deploy-pages@v4
