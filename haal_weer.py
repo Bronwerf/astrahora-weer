@@ -1,7 +1,7 @@
 """AstraHora · het weer voor Vandaag (BESLUITEN §254, §256; 9 dec 2026).
 
 Haalt elk uur de verwachting van de Deutscher Wetterdienst per weerstation (MOSMIX_S, open data; Quelle: Deutscher Wetterdienst)
-en schrijft per taal van AstraHora één klein bestand met de stations in en rond dat land. De bezoeker van astrahora.com haalt
+en schrijft per taal van AstraHora één klein bestand met de stations in en rond dat land, en één bestand wereld.json met de grote stations elders. De bezoeker van astrahora.com haalt
 dat hele bestand op en zijn toestel kiest zelf het dichtstbijzijnde station: niemand leert waar hij is.
 
   python3 haal_weer.py <uitmap>
@@ -32,6 +32,10 @@ VOORUIT = 26
 GEBIED = {
     'nl': {'vak': (47.0, 55.5, 2.0, 15.5), 'kern': (49.4, 53.7, 2.5, 7.3)},
     'en': {'vak': (49.5, 61.0, -11.0, 2.0), 'kern': (49.8, 59.5, -8.7, 1.9)},
+    # 11 dec 2026 (Ronald op vakantie op Gran Canaria: "het weer moet je ook regelen"): de rest van de wereld, alleen stations met
+    # een WMO-nummer, één per vak van 1 graad. Het toestel haalt dit bestand alleen op als er in het bestand van zijn taal geen
+    # station dicht genoeg bij is; ook dan het hele bestand, zodat niemand leert waar de bezoeker is.
+    'wereld': {'vak': (-90.0, 90.0, -180.0, 180.0), 'kern': None, 'raster': 1.0},
 }
 
 
@@ -83,7 +87,7 @@ def getal(x, f):
 
 def maak(uitgifte, stappen, stations, gebied, nu):
     z, n, w, o = gebied['vak']
-    kz, kn, kw, ko = gebied['kern']
+    kz, kn, kw, ko = gebied['kern'] or (0, -1, 0, -1)   # zonder kern: geen enkel station hoort erbij
     t = [ms(s) for s in stappen]
     i0 = next((i for i, x in enumerate(t) if x >= nu - UUR), len(t))
     i1 = min(len(t), i0 + VOORUIT + 2)
@@ -94,7 +98,7 @@ def maak(uitgifte, stappen, stations, gebied, nu):
         kern = kz <= lat <= kn and kw <= lon <= ko
         if not kern and not (len(sid) == 5 and sid.isdigit()):
             continue
-        m = 0.25 if kern else 0.6
+        m = 0.25 if kern else gebied.get('raster', 0.6)
         vak = (kern, round(lat / m), round(lon / m))
         if vak in gezien:
             continue
